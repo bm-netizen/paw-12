@@ -36,6 +36,56 @@
   cursor: pointer;
 }
 
+.saran-ai {
+  margin-top: 0.25rem;
+}
+
+.baris-saran {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.formulir .baris-saran button {
+  margin-top: 0;
+  padding: 0.4rem 1rem;
+  background: #fff;
+  color: #1f2328;
+  border: 1px solid #1f2328;
+}
+
+.formulir .baris-saran button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.saran-ai [role='status'] {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+}
+
+.saran-ai [role='alert'] {
+  margin-top: 0.5rem;
+}
+
+.hasil-ai {
+  margin-top: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #c4c4c4;
+  border-radius: 6px;
+  font-size: 0.95rem;
+}
+
+.label-ai {
+  display: inline-block;
+  padding: 0 0.5rem;
+  border-radius: 4px;
+  background: #e6f0ff;
+  color: #0b3d91;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
 @media (max-width: 480px) {
   .formulir button {
     align-self: stretch;

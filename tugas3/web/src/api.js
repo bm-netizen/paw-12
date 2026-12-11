@@ -14,7 +14,8 @@ async function minta(path, opsi) {
   let res
   try {
     res = await fetch(`${API}${path}`, opsi)
-  } catch {
+  } catch (err) {
+    if (err.name === 'AbortError') throw err // dibatalkan pengguna, bukan galat
     throw new Error('API tidak bisa dihubungi. Pastikan server FastAPI sedang berjalan.')
   }
   if (!res.ok) {
@@ -33,3 +34,10 @@ export const kirimItem = (data) =>
     body: JSON.stringify(data),
   })
 export const hapusItem = (id) => minta(`/item/${id}`, { method: 'DELETE' })
+export const sarankanKategori = (data, signal) =>
+  minta('/saran-kategori', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+    signal,
+  })

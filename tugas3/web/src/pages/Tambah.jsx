@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import useKoleksi from '../hooks/useKoleksi.js'
-import { ambilKategori } from '../api.js'
+import { ambilKategori, sarankanKategori } from '../api.js'
 import './Tambah.css'
 
 const AWAL = { judul: '', kategori: '', namaLatin: '', frekuensiSiram: '', kebutuhanCahaya: 'Sedang' }
@@ -13,6 +13,13 @@ export default function Tambah() {
   const [galat, setGalat] = useState('')
   const [daftarKategori, setDaftarKategori] = useState([])
 
+  // saran kategori dari AI
+  const [saran, setSaran] = useState(null)
+  const [memuatSaran, setMemuatSaran] = useState(false)
+  const [detik, setDetik] = useState(0)
+  const [galatAi, setGalatAi] = useState('')
+  const kontrol = useRef(null)
+
   // Pilihan kategori diambil dari tabel kategori lewat API.
   useEffect(() => {
     ambilKategori()
@@ -23,7 +30,47 @@ export default function Tambah() {
       .catch((err) => setGalat(err.message))
   }, [])
 
+  // hitung detik selama menunggu AI
+  useEffect(() => {
+    if (!memuatSaran) return
+    setDetik(0)
+    const t = setInterval(() => setDetik((d) => d + 1), 1000)
+    return () => clearInterval(t)
+  }, [memuatSaran])
+
+  // kalau halaman ditutup, permintaan yang masih jalan dibatalkan
+  useEffect(() => () => kontrol.current?.abort(), [])
+
   const ubah = (e) => setForm({ ...form, [e.target.name]: e.target.value })
+
+  const sarankan = async () => {
+    const k = new AbortController()
+    kontrol.current = k
+    setMemuatSaran(true)
+    setGalatAi('')
+    setSaran(null)
+    try {
+      const hasil = await sarankanKategori(
+        { judul: form.judul.trim(), namaLatin: form.namaLatin.trim() },
+        k.signal,
+      )
+      setSaran(hasil)
+      // isi dropdown dengan saran AI; pengguna masih bisa mengubahnya
+      if (daftarKategori.some((x) => x.nama === hasil.kategori)) {
+        setForm((f) => ({ ...f, kategori: hasil.kategori }))
+      }
+    } catch (err) {
+      if (err.name === 'AbortError') return // dibatalkan pengguna, tanpa pesan galat
+      setGalatAi(err.message)
+    } finally {
+      if (kontrol.current === k) setMemuatSaran(false)
+    }
+  }
+
+  const batalkanSaran = () => {
+    kontrol.current?.abort()
+    setMemuatSaran(false)
+  }
 
   const simpan = async (e) => {
     e.preventDefault()
@@ -54,6 +101,37 @@ export default function Tambah() {
           <option key={k.id}>{k.nama}</option>
         ))}
       </select>
+
+      <div className="saran-ai">
+        <div className="baris-saran">
+          <button
+            type="button"
+            onClick={sarankan}
+            disabled={memuatSaran || form.judul.trim().length < 3}
+          >
+            {memuatSaran ? 'Meminta saran...' : 'Sarankan kategori (AI)'}
+          </button>
+          {memuatSaran && (
+            <button type="button" onClick={batalkanSaran}>
+              Batalkan
+            </button>
+          )}
+        </div>
+        {memuatSaran && (
+          <p role="status">Meminta saran ke AI, sudah {detik} detik. Biasanya sekitar 3 sampai 15 detik.</p>
+        )}
+        {galatAi && <p role="alert">{galatAi}</p>}
+        {saran && (
+          <div className="hasil-ai">
+            <span className="label-ai">Dibuat AI</span> Saran: <strong>{saran.kategori}</strong>
+            {form.kategori !== saran.kategori && ' (sudah kamu ubah)'}
+            <br />
+            <small>{saran.alasan}</small>
+            <br />
+            <small>AI bisa salah, cek lagi. Kategori di atas boleh kamu ubah.</small>
+          </div>
+        )}
+      </div>
 
       <label htmlFor="latin">Nama Latin</label>
       <input id="latin" name="namaLatin" value={form.namaLatin} onChange={ubah} />
